@@ -102,6 +102,17 @@ const WEATHER_SVG_ICONS = {
   `,
 };
 
+const THEME_CLASSES = [
+  'theme-default',
+  'theme-clear-day',
+  'theme-clear-night',
+  'theme-clouds',
+  'theme-rain',
+  'theme-thunderstorm',
+  'theme-snow',
+  'theme-mist',
+];
+
 const state = {
   city: CONFIG.DEFAULT_CITY,
   location: null,
@@ -112,14 +123,19 @@ const state = {
   lastFetchedAt: null,
   clockTimerId: null,
   activeAbortController: null,
+  activeBackdropIndex: 0,
+  activeTheme: 'theme-default',
 };
 
 const dom = {
   body: document.body,
+  backdropLayerA: document.getElementById('backdropLayerA'),
+  backdropLayerB: document.getElementById('backdropLayerB'),
   searchForm: document.getElementById('searchForm'),
   cityInput: document.getElementById('cityInput'),
   searchBtn: document.getElementById('searchBtn'),
 
+  unitToggle: document.querySelector('.unit-toggle'),
   unitCelsiusBtn: document.getElementById('unitCelsiusBtn'),
   unitFahrenheitBtn: document.getElementById('unitFahrenheitBtn'),
   refreshBtn: document.getElementById('refreshBtn'),
@@ -130,6 +146,8 @@ const dom = {
 
   loadingOverlay: document.getElementById('loadingOverlay'),
   loadingText: document.getElementById('loadingText'),
+
+  currentGrid: document.getElementById('currentGrid'),
 
   cityName: document.getElementById('cityName'),
   countryCode: document.getElementById('countryCode'),
@@ -220,6 +238,9 @@ function setUnit(nextUnit) {
 
 function syncUnitToggleUI() {
   const isMetric = state.unit === 'metric';
+  if (dom.unitToggle) {
+    dom.unitToggle.dataset.unit = state.unit;
+  }
   dom.unitCelsiusBtn.classList.toggle('active', isMetric);
   dom.unitCelsiusBtn.setAttribute('aria-pressed', String(isMetric));
   dom.unitFahrenheitBtn.classList.toggle('active', !isMetric);
@@ -269,6 +290,7 @@ async function loadWeatherForCity(cityQuery, options = {}) {
     renderCurrentWeather(latestObservation);
     renderRecentDays(recentFiveDays);
     updateClockDisplay();
+    animateWeatherReveal();
     dom.cityInput.value = '';
   } catch (error) {
     if (error.name === 'AbortError') {
@@ -499,7 +521,8 @@ function renderCurrentWeather(obs) {
 
   const humidity = typeof obs.humidity === 'number' ? Math.round(obs.humidity) : null;
   dom.humidityValue.textContent = humidity !== null ? `${humidity}%` : '--%';
-  dom.humidityFill.style.width = humidity !== null ? `${Math.min(100, Math.max(0, humidity))}%` : '0%';
+  const humidityRatio = humidity !== null ? Math.min(1, Math.max(0, humidity / 100)) : 0;
+  dom.humidityFill.style.transform = `scaleX(${humidityRatio})`;
 
   dom.windValue.textContent = formatWindSpeed(obs.windMs);
   if (typeof obs.windDeg === 'number') {
@@ -573,18 +596,49 @@ function renderRecentDays(days) {
 }
 
 function applyWeatherTheme(themeClass) {
-  const themeClasses = [
-    'theme-default',
-    'theme-clear-day',
-    'theme-clear-night',
-    'theme-clouds',
-    'theme-rain',
-    'theme-thunderstorm',
-    'theme-snow',
-    'theme-mist',
-  ];
-  dom.body.classList.remove(...themeClasses);
-  dom.body.classList.add(themeClass || 'theme-default');
+  const nextTheme = THEME_CLASSES.includes(themeClass) ? themeClass : 'theme-default';
+  dom.body.classList.remove(...THEME_CLASSES);
+  dom.body.classList.add(nextTheme);
+
+  if (nextTheme === state.activeTheme || !dom.backdropLayerA || !dom.backdropLayerB) {
+    return;
+  }
+
+  const incomingLayer = state.activeBackdropIndex === 0 ? dom.backdropLayerB : dom.backdropLayerA;
+  const outgoingLayer = state.activeBackdropIndex === 0 ? dom.backdropLayerA : dom.backdropLayerB;
+
+  incomingLayer.style.zIndex = '1';
+  outgoingLayer.style.zIndex = '0';
+  incomingLayer.className = `backdrop-layer ${nextTheme}`;
+  void incomingLayer.offsetWidth;
+
+  incomingLayer.classList.add('is-visible');
+  outgoingLayer.classList.remove('is-visible');
+
+  state.activeBackdropIndex = 1 - state.activeBackdropIndex;
+  state.activeTheme = nextTheme;
+}
+
+function animateWeatherReveal() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return;
+  }
+  const targets = [dom.currentGrid, dom.forecastGrid].filter(Boolean);
+  for (const el of targets) {
+    if (typeof el.animate !== 'function') {
+      continue;
+    }
+    el.animate(
+      [
+        { transform: 'translate3d(0, 8px, 0)' },
+        { transform: 'translate3d(0, 0, 0)' },
+      ],
+      {
+        duration: 280,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      }
+    );
+  }
 }
 
 function startClockLoop() {
@@ -697,7 +751,8 @@ function degreesToCompass(degrees) {
 
 function setLoading(isLoading, message = 'Loading weather...') {
   dom.loadingText.textContent = message;
-  dom.loadingOverlay.classList.toggle('hidden', !isLoading);
+  dom.loadingOverlay.classList.toggle('is-active', isLoading);
+  dom.loadingOverlay.setAttribute('aria-hidden', String(!isLoading));
   dom.searchBtn.disabled = isLoading;
 }
 

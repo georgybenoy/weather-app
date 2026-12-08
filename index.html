@@ -11,8 +11,8 @@
 </head>
 <body class="theme-default">
   <div class="weather-backdrop" aria-hidden="true">
-    <div class="backdrop-orb orb-primary"></div>
-    <div class="backdrop-orb orb-secondary"></div>
+    <div class="backdrop-layer theme-default is-visible" id="backdropLayerA"></div>
+    <div class="backdrop-layer" id="backdropLayerB"></div>
     <div class="backdrop-vignette"></div>
   </div>
 
@@ -44,6 +44,7 @@
 
       <div class="toolbar-actions">
         <div class="unit-toggle" role="group" aria-label="Temperature unit">
+          <span class="unit-pill" id="unitPill" aria-hidden="true"></span>
           <button
             type="button"
             class="unit-btn active"
@@ -96,7 +97,7 @@
     </div>
 
     <main class="weather-main" id="weatherMain">
-      <div class="loading-overlay hidden" id="loadingOverlay" role="status" aria-live="polite">
+      <div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite" aria-hidden="true">
         <div class="spinner" aria-hidden="true"></div>
         <p id="loadingText">Loading weather...</p>
       </div>
