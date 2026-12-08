@@ -3,40 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="A modern, responsive glassmorphism weather application powered by the OpenWeather API with live conditions and a 5-day forecast." />
-  <title>Atmosphere — Live Weather Forecast</title>
+  <title>Weather App</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body class="theme-default">
-  <!-- Dynamic Ambient Weather Backdrop -->
   <div class="weather-backdrop" aria-hidden="true">
     <div class="backdrop-orb orb-primary"></div>
     <div class="backdrop-orb orb-secondary"></div>
-    <div class="weather-fx-layer" id="weatherFxLayer"></div>
     <div class="backdrop-vignette"></div>
   </div>
 
   <div class="app-shell">
-    <!-- Top Header & Controls -->
     <header class="top-bar">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="4"></circle>
-            <path d="M12 2v2"></path>
-            <path d="M12 20v2"></path>
-            <path d="m4.93 4.93 1.41 1.41"></path>
-            <path d="m17.66 17.66 1.41 1.41"></path>
-            <path d="M2 12h2"></path>
-            <path d="M20 12h2"></path>
-            <path d="m6.34 17.66-1.41 1.41"></path>
-            <path d="m19.07 4.93-1.41 1.41"></path>
-          </svg>
-        </span>
-        <span class="brand-name">Atmosphere</span>
+        <span class="brand-name">Weather</span>
       </div>
 
       <form class="search-form" id="searchForm" role="search" novalidate>
@@ -50,15 +33,13 @@
             type="search"
             id="cityInput"
             name="city"
-            placeholder="Search city (e.g., Tokyo, Paris, New York)..."
+            placeholder="Search city..."
             autocomplete="off"
             spellcheck="false"
             aria-label="City name"
           />
         </div>
-        <button type="submit" class="btn btn-primary" id="searchBtn">
-          Search
-        </button>
+        <button type="submit" class="btn btn-primary" id="searchBtn">Search</button>
       </form>
 
       <div class="toolbar-actions">
@@ -105,7 +86,7 @@
           class="icon-btn"
           id="apiKeySettingsBtn"
           aria-label="Configure OpenWeather API key"
-          title="API Key Settings"
+          title="API Key"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"></path>
@@ -116,7 +97,6 @@
       </div>
     </header>
 
-    <!-- Status / Error Feedback Banner -->
     <div class="feedback-banner hidden" id="feedbackBanner" role="alert" aria-live="assertive">
       <div class="feedback-content">
         <svg class="feedback-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -126,64 +106,48 @@
         </svg>
         <p class="feedback-message" id="feedbackMessage"></p>
       </div>
-      <button type="button" class="feedback-dismiss" id="dismissFeedbackBtn" aria-label="Dismiss message">
-        &times;
-      </button>
+      <button type="button" class="feedback-dismiss" id="dismissFeedbackBtn" aria-label="Dismiss message">&times;</button>
     </div>
 
-    <!-- API Key Setup Panel (Shown only when no key is configured or toggled) -->
     <section class="glass-card api-setup-card hidden" id="apiSetupCard" aria-labelledby="apiSetupTitle">
       <div class="api-setup-header">
         <div>
-          <h2 id="apiSetupTitle">Connect your OpenWeather API key</h2>
+          <h2 id="apiSetupTitle">OpenWeather API Key Required</h2>
           <p class="api-setup-desc">
-            Enter an OpenWeather API key to load live weather data in your browser (stored locally in <code>localStorage</code>), or set <code>CONFIG.API_KEY</code> inside <code>script.js</code>.
+            Paste your OpenWeather API key to load live data (saved in <code>localStorage</code>), or set <code>CONFIG.API_KEY</code> in <code>script.js</code>.
           </p>
         </div>
-        <button type="button" class="feedback-dismiss" id="closeApiSetupBtn" aria-label="Close API setup">
-          &times;
-        </button>
+        <button type="button" class="feedback-dismiss" id="closeApiSetupBtn" aria-label="Close API setup">&times;</button>
       </div>
       <form class="api-setup-form" id="apiKeyForm">
         <label for="apiKeyInput" class="sr-only">OpenWeather API Key</label>
         <input
           type="password"
           id="apiKeyInput"
-          placeholder="Paste your OpenWeather API key..."
+          placeholder="OpenWeather API key..."
           autocomplete="off"
           spellcheck="false"
         />
-        <button type="submit" class="btn btn-primary">Save &amp; Load Weather</button>
-        <button type="button" class="btn btn-ghost" id="clearApiKeyBtn">Clear Saved Key</button>
+        <button type="submit" class="btn btn-primary">Save Key</button>
+        <button type="button" class="btn btn-ghost" id="clearApiKeyBtn">Clear</button>
       </form>
-      <p class="api-setup-note">
-        Note: For public static deployments (like GitHub Pages), any client-side key is visible in network requests. Use domain-restricted keys or a backend proxy in production.
-      </p>
     </section>
 
-    <!-- Main Weather Content -->
     <main class="weather-main" id="weatherMain">
-      <!-- Loading Overlay -->
       <div class="loading-overlay hidden" id="loadingOverlay" role="status" aria-live="polite">
         <div class="spinner" aria-hidden="true"></div>
-        <p id="loadingText">Fetching live weather...</p>
+        <p id="loadingText">Loading weather...</p>
       </div>
 
-      <!-- Current Weather + Metrics Bento Grid -->
       <section class="current-grid" id="currentGrid" aria-label="Current weather">
-        <!-- Hero Weather Card -->
         <article class="glass-card hero-card">
           <div class="hero-top">
             <div class="location-block">
               <div class="location-heading">
-                <svg class="pin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
-                  <circle cx="12" cy="10" r="3"></circle>
-                </svg>
                 <h1 class="city-title" id="cityName">—</h1>
                 <span class="country-badge hidden" id="countryCode"></span>
               </div>
-              <p class="datetime-text" id="currentDateTime">Waiting for live weather data</p>
+              <p class="datetime-text" id="currentDateTime"></p>
             </div>
             <span class="sync-status" id="lastUpdated"></span>
           </div>
@@ -193,8 +157,7 @@
               <div class="temp-display" id="currentTemp">--°C</div>
               <div class="condition-stack">
                 <p class="condition-main" id="weatherCondition">—</p>
-                <p class="condition-desc" id="weatherDescription">Search for a city or configure an API key</p>
-                <p class="temp-range-inline" id="heroMinMax">H: --° · L: --°</p>
+                <p class="condition-desc" id="weatherDescription"></p>
               </div>
             </div>
 
@@ -204,15 +167,14 @@
                 class="weather-icon-lg hidden"
                 src=""
                 alt=""
-                width="128"
-                height="128"
+                width="120"
+                height="120"
               />
             </div>
           </div>
         </article>
 
-        <!-- Atmospheric Details Grid -->
-        <div class="metrics-grid" aria-label="Atmospheric details">
+        <div class="metrics-grid" aria-label="Weather details">
           <article class="glass-card metric-card">
             <div class="metric-head">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -221,7 +183,6 @@
               <span>Feels Like</span>
             </div>
             <p class="metric-value" id="feelsLikeValue">--°</p>
-            <p class="metric-sub" id="feelsLikeHint">Apparent temperature</p>
           </article>
 
           <article class="glass-card metric-card">
@@ -233,7 +194,6 @@
               <span>Min / Max</span>
             </div>
             <p class="metric-value" id="minMaxValue">--° / --°</p>
-            <p class="metric-sub">Daily range</p>
           </article>
 
           <article class="glass-card metric-card">
@@ -259,7 +219,7 @@
               <span>Wind Speed</span>
             </div>
             <p class="metric-value" id="windValue">--</p>
-            <p class="metric-sub" id="windDirection">Direction: --</p>
+            <p class="metric-sub hidden" id="windDirection"></p>
           </article>
 
           <article class="glass-card metric-card">
@@ -271,7 +231,6 @@
               <span>Pressure</span>
             </div>
             <p class="metric-value" id="pressureValue">-- hPa</p>
-            <p class="metric-sub" id="pressureHint">Atmospheric</p>
           </article>
 
           <article class="glass-card metric-card">
@@ -283,29 +242,17 @@
               <span>Visibility</span>
             </div>
             <p class="metric-value" id="visibilityValue">--</p>
-            <p class="metric-sub" id="visibilityHint">Clear sightline</p>
           </article>
         </div>
       </section>
 
-      <!-- 5-Day Forecast Section -->
       <section class="forecast-section" aria-labelledby="forecastHeading">
         <div class="section-header">
           <h2 id="forecastHeading">5-Day Forecast</h2>
-          <span class="section-note" id="forecastSubtitle">Daily midday summary</span>
         </div>
-        <div class="forecast-grid" id="forecastGrid">
-          <!-- Forecast cards populated dynamically from OpenWeather /forecast API -->
-        </div>
+        <div class="forecast-grid" id="forecastGrid"></div>
       </section>
     </main>
-
-    <footer class="app-footer">
-      <p>
-        Live weather data provided by
-        <a href="https://openweathermap.org/" target="_blank" rel="noopener noreferrer">OpenWeather</a>.
-      </p>
-    </footer>
   </div>
 
   <script src="script.js"></script>

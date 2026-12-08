@@ -1,18 +1,10 @@
-/* ==========================================================================
-   Atmosphere Weather App — OpenWeather API Integration & UI Controller
-   ========================================================================== */
-
 'use strict';
 
 /**
- * Application Configuration
- *
- * SECURITY NOTICE:
- * - Never commit a real private API key to a public GitHub repository.
- * - For static frontend deployments (e.g., GitHub Pages), any API key placed in
- *   client-side JavaScript is visible in browser developer tools and network
- *   requests. In production, use an HTTP-referrer restricted key or route API
- *   requests through a secure backend proxy.
+ * OpenWeather API configuration.
+ * Never commit a private API key to a public repository. For static deployments
+ * (such as GitHub Pages), any client-side key is visible in browser network requests;
+ * use a restricted key or a backend proxy in production.
  */
 const CONFIG = {
   API_KEY: 'YOUR_OPENWEATHER_API_KEY',
@@ -20,12 +12,12 @@ const CONFIG = {
   FORECAST_URL: 'https://api.openweathermap.org/data/2.5/forecast',
   ICON_BASE_URL: 'https://openweathermap.org/img/wn',
   DEFAULT_CITY: 'London',
-  DEFAULT_UNIT: 'metric', // 'metric' (°C) or 'imperial' (°F)
+  DEFAULT_UNIT: 'metric',
 };
 
 const STORAGE_KEYS = {
-  API_KEY: 'atmosphere_openweather_api_key',
-  UNIT: 'atmosphere_temp_unit',
+  API_KEY: 'weather_app_openweather_api_key',
+  UNIT: 'weather_app_temp_unit',
 };
 
 const PLACEHOLDER_KEY = 'YOUR_OPENWEATHER_API_KEY';
@@ -41,12 +33,8 @@ const state = {
   activeAbortController: null,
 };
 
-/* ---------- DOM References ---------- */
-
 const dom = {
   body: document.body,
-  weatherFxLayer: document.getElementById('weatherFxLayer'),
-
   searchForm: document.getElementById('searchForm'),
   cityInput: document.getElementById('cityInput'),
   searchBtn: document.getElementById('searchBtn'),
@@ -76,39 +64,27 @@ const dom = {
   currentTemp: document.getElementById('currentTemp'),
   weatherCondition: document.getElementById('weatherCondition'),
   weatherDescription: document.getElementById('weatherDescription'),
-  heroMinMax: document.getElementById('heroMinMax'),
   weatherIcon: document.getElementById('weatherIcon'),
 
   feelsLikeValue: document.getElementById('feelsLikeValue'),
-  feelsLikeHint: document.getElementById('feelsLikeHint'),
   minMaxValue: document.getElementById('minMaxValue'),
   humidityValue: document.getElementById('humidityValue'),
   humidityFill: document.getElementById('humidityFill'),
   windValue: document.getElementById('windValue'),
   windDirection: document.getElementById('windDirection'),
   pressureValue: document.getElementById('pressureValue'),
-  pressureHint: document.getElementById('pressureHint'),
   visibilityValue: document.getElementById('visibilityValue'),
-  visibilityHint: document.getElementById('visibilityHint'),
 
   forecastGrid: document.getElementById('forecastGrid'),
-  forecastSubtitle: document.getElementById('forecastSubtitle'),
 };
-
-/* ---------- Initialization ---------- */
 
 function init() {
   bindEvents();
   syncUnitToggleUI();
   startClockLoop();
 
-  const apiKey = getActiveApiKey();
-  if (!apiKey) {
+  if (!getActiveApiKey()) {
     openApiSetupPanel();
-    showFeedback(
-      'Enter your OpenWeather API key above or set CONFIG.API_KEY in script.js to load live weather data.',
-      'info'
-    );
     return;
   }
 
@@ -128,8 +104,6 @@ function bindEvents() {
   dom.clearApiKeyBtn.addEventListener('click', handleClearApiKey);
 }
 
-/* ---------- Configuration & Storage Helpers ---------- */
-
 function loadSavedUnit() {
   try {
     const saved = localStorage.getItem(STORAGE_KEYS.UNIT);
@@ -143,7 +117,7 @@ function saveUnitPreference(unit) {
   try {
     localStorage.setItem(STORAGE_KEYS.UNIT, unit);
   } catch {
-    // Ignore storage errors in restricted browsing contexts
+    // Ignore storage errors in restricted browsing contexts.
   }
 }
 
@@ -162,8 +136,7 @@ function getActiveApiKey() {
 function openApiSetupPanel() {
   dom.apiSetupCard.classList.remove('hidden');
   try {
-    const savedKey = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
-    dom.apiKeyInput.value = savedKey;
+    dom.apiKeyInput.value = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
   } catch {
     dom.apiKeyInput.value = '';
   }
@@ -194,7 +167,7 @@ function handleSaveApiKey(event) {
   try {
     localStorage.setItem(STORAGE_KEYS.API_KEY, key);
   } catch {
-    showFeedback('Unable to store API key in localStorage. Please set CONFIG.API_KEY in script.js.', 'error');
+    showFeedback('Unable to store API key in localStorage. Set CONFIG.API_KEY in script.js instead.', 'error');
     return;
   }
 
@@ -207,13 +180,11 @@ function handleClearApiKey() {
   try {
     localStorage.removeItem(STORAGE_KEYS.API_KEY);
   } catch {
-    // Ignore
+    // Ignore storage errors.
   }
   dom.apiKeyInput.value = '';
-  showFeedback('Saved API key cleared from browser storage.', 'info');
+  showFeedback('Saved API key cleared.', 'info');
 }
-
-/* ---------- Event Handlers ---------- */
 
 function handleSearchSubmit(event) {
   event.preventDefault();
@@ -231,7 +202,6 @@ function handleSearchSubmit(event) {
 function handleRefresh() {
   if (!getActiveApiKey()) {
     openApiSetupPanel();
-    showFeedback('Please configure your OpenWeather API key before refreshing.', 'info');
     return;
   }
   const targetCity = state.currentWeather?.name || state.city || CONFIG.DEFAULT_CITY;
@@ -266,13 +236,11 @@ function syncUnitToggleUI() {
   }
 }
 
-/* ---------- OpenWeather API Requests ---------- */
-
 async function loadWeatherForCity(cityQuery, options = {}) {
   const apiKey = getActiveApiKey();
   if (!apiKey) {
     openApiSetupPanel();
-    showFeedback('OpenWeather API key is missing. Add your key to fetch live weather.', 'error');
+    showFeedback('OpenWeather API key is missing.', 'error');
     return;
   }
 
@@ -282,7 +250,7 @@ async function loadWeatherForCity(cityQuery, options = {}) {
   const controller = new AbortController();
   state.activeAbortController = controller;
 
-  setLoading(true, options.isRefresh ? `Refreshing ${cityQuery}...` : `Fetching weather for ${cityQuery}...`);
+  setLoading(true, options.isRefresh ? `Refreshing ${cityQuery}...` : `Loading ${cityQuery}...`);
   if (options.isRefresh) {
     dom.refreshBtn.classList.add('is-spinning');
   }
@@ -331,9 +299,7 @@ async function fetchJson(url, signal, cityQuery) {
     if (networkError.name === 'AbortError') {
       throw networkError;
     }
-    const err = new Error('Unable to reach OpenWeather. Check your internet connection and try again.');
-    err.code = 'NETWORK_ERROR';
-    throw err;
+    throw new Error('Unable to reach OpenWeather. Check your connection and try again.');
   }
 
   const payload = await response.json().catch(() => ({}));
@@ -350,31 +316,25 @@ async function fetchJson(url, signal, cityQuery) {
 function mapHttpErrorMessage(status, cityQuery, apiMessage) {
   switch (status) {
     case 400:
-      return 'Invalid city query. Please enter a valid city name.';
+      return 'Invalid city query.';
     case 401:
-      return 'Invalid or inactive OpenWeather API key. Note that newly created keys may take a few minutes to activate.';
+      return 'Invalid or inactive OpenWeather API key.';
     case 404:
-      return `City "${cityQuery}" was not found. Check the spelling or include a country code (e.g., "London, GB").`;
+      return `City "${cityQuery}" was not found. Check spelling or add a country code (e.g., "London, GB").`;
     case 429:
-      return 'OpenWeather API rate limit reached. Please wait a moment before trying again.';
+      return 'OpenWeather API rate limit reached. Try again shortly.';
     default:
       return apiMessage ? `Weather service error: ${apiMessage}` : `Weather service returned HTTP ${status}.`;
   }
 }
 
 function handleApiError(error) {
-  showFeedback(error.message || 'An unexpected error occurred while loading weather data.', 'error');
+  showFeedback(error.message || 'Unable to load weather data.', 'error');
   if (error.status === 401) {
     openApiSetupPanel();
   }
 }
 
-/* ---------- 5-Day Forecast Grouping & Selection ---------- */
-
-/**
- * Groups 3-hour forecast entries by the destination city's local calendar day
- * and selects one representative forecast entry per day (closest to 12:00 local).
- */
 function buildDailyForecast(forecastPayload) {
   const list = Array.isArray(forecastPayload?.list) ? forecastPayload.list : [];
   if (list.length === 0) {
@@ -431,8 +391,8 @@ function pickRepresentativeEntry(entries, tzOffsetSeconds) {
   for (const entry of entries) {
     const localHour = getCityLocalHour(entry.dt, tzOffsetSeconds);
     const distanceFromNoon = Math.abs(localHour - 12);
-    const isNightIcon = entry.weather?.[0]?.icon?.endsWith('n') ? 0.25 : 0;
-    const score = distanceFromNoon + isNightIcon;
+    const nightPenalty = entry.weather?.[0]?.icon?.endsWith('n') ? 0.25 : 0;
+    const score = distanceFromNoon + nightPenalty;
 
     if (score < bestScore) {
       bestScore = score;
@@ -442,8 +402,6 @@ function pickRepresentativeEntry(entries, tzOffsetSeconds) {
 
   return bestEntry;
 }
-
-/* ---------- Rendering Functions ---------- */
 
 function renderCurrentWeather(data) {
   const weather = data.weather?.[0] || {};
@@ -462,19 +420,16 @@ function renderCurrentWeather(data) {
   dom.currentTemp.textContent = formatTemperature(main.temp);
   dom.weatherCondition.textContent = weather.main || 'Clear';
   dom.weatherDescription.textContent = weather.description || '';
-  dom.heroMinMax.textContent = `H: ${formatTemperature(main.temp_max)} · L: ${formatTemperature(main.temp_min)}`;
 
   if (weather.icon) {
     dom.weatherIcon.src = `${CONFIG.ICON_BASE_URL}/${weather.icon}@4x.png`;
-    dom.weatherIcon.alt = weather.description ? `${weather.description} icon` : 'Weather condition icon';
+    dom.weatherIcon.alt = weather.description ? `${weather.description} icon` : 'Weather icon';
     dom.weatherIcon.classList.remove('hidden');
   } else {
     dom.weatherIcon.classList.add('hidden');
   }
 
   dom.feelsLikeValue.textContent = formatTemperature(main.feels_like);
-  dom.feelsLikeHint.textContent = describeFeelsLikeDelta(main.temp, main.feels_like);
-
   dom.minMaxValue.textContent = `${formatTemperature(main.temp_min)} / ${formatTemperature(main.temp_max)}`;
 
   const humidity = typeof main.humidity === 'number' ? main.humidity : null;
@@ -482,14 +437,15 @@ function renderCurrentWeather(data) {
   dom.humidityFill.style.width = humidity !== null ? `${Math.min(100, Math.max(0, humidity))}%` : '0%';
 
   dom.windValue.textContent = formatWindSpeed(wind.speed);
-  dom.windDirection.textContent =
-    typeof wind.deg === 'number' ? `Direction: ${degreesToCompass(wind.deg)} (${wind.deg}°)` : 'Direction: --';
+  if (typeof wind.deg === 'number') {
+    dom.windDirection.textContent = `${degreesToCompass(wind.deg)} (${wind.deg}°)`;
+    dom.windDirection.classList.remove('hidden');
+  } else {
+    dom.windDirection.classList.add('hidden');
+  }
 
   dom.pressureValue.textContent = typeof main.pressure === 'number' ? `${main.pressure} hPa` : '-- hPa';
-  dom.pressureHint.textContent = describePressure(main.pressure);
-
   dom.visibilityValue.textContent = formatVisibility(data.visibility);
-  dom.visibilityHint.textContent = describeVisibility(data.visibility);
 
   if (state.lastFetchedAt) {
     dom.lastUpdated.textContent = `Updated ${state.lastFetchedAt.toLocaleTimeString([], {
@@ -503,10 +459,6 @@ function renderForecast(days) {
   dom.forecastGrid.replaceChildren();
 
   if (!days || days.length === 0) {
-    const emptyMessage = document.createElement('p');
-    emptyMessage.className = 'section-note';
-    emptyMessage.textContent = 'No forecast entries available.';
-    dom.forecastGrid.appendChild(emptyMessage);
     return;
   }
 
@@ -553,10 +505,7 @@ function renderForecast(days) {
   }
 
   dom.forecastGrid.appendChild(fragment);
-  dom.forecastSubtitle.textContent = `${days.length}-day outlook (midday representative)`;
 }
-
-/* ---------- Dynamic Theme & Effects ---------- */
 
 function applyWeatherTheme(weather) {
   const themeClasses = [
@@ -570,7 +519,6 @@ function applyWeatherTheme(weather) {
     'theme-mist',
   ];
   dom.body.classList.remove(...themeClasses);
-  dom.weatherFxLayer.className = 'weather-fx-layer';
 
   const id = weather?.id ?? 800;
   const icon = weather?.icon ?? '01d';
@@ -578,26 +526,18 @@ function applyWeatherTheme(weather) {
 
   if (id >= 200 && id < 300) {
     dom.body.classList.add('theme-thunderstorm');
-    dom.weatherFxLayer.classList.add('fx-rain');
   } else if (id >= 300 && id < 600) {
     dom.body.classList.add('theme-rain');
-    dom.weatherFxLayer.classList.add('fx-rain');
   } else if (id >= 600 && id < 700) {
     dom.body.classList.add('theme-snow');
-    dom.weatherFxLayer.classList.add('fx-snow');
   } else if (id >= 700 && id < 800) {
     dom.body.classList.add('theme-mist');
   } else if (id === 800) {
     dom.body.classList.add(isNight ? 'theme-clear-night' : 'theme-clear-day');
-    if (isNight) {
-      dom.weatherFxLayer.classList.add('fx-stars');
-    }
   } else {
     dom.body.classList.add('theme-clouds');
   }
 }
-
-/* ---------- Date, Time & Formatting Helpers ---------- */
 
 function startClockLoop() {
   updateClockDisplay();
@@ -632,7 +572,7 @@ function updateClockDisplay() {
     second: '2-digit',
   }).format(shifted);
 
-  dom.currentDateTime.textContent = `${formatted} (Local time)`;
+  dom.currentDateTime.textContent = formatted;
 }
 
 function toCityDateKey(unixSeconds, tzOffsetSeconds) {
@@ -644,8 +584,7 @@ function toCityDateKey(unixSeconds, tzOffsetSeconds) {
 }
 
 function getCityLocalHour(unixSeconds, tzOffsetSeconds) {
-  const d = new Date((unixSeconds + tzOffsetSeconds) * 1000);
-  return d.getUTCHours();
+  return new Date((unixSeconds + tzOffsetSeconds) * 1000).getUTCHours();
 }
 
 function formatForecastDate(unixSeconds, tzOffsetSeconds) {
@@ -667,8 +606,7 @@ function formatTemperature(celsius) {
   if (converted === null) {
     return state.unit === 'imperial' ? '--°F' : '--°C';
   }
-  const suffix = state.unit === 'imperial' ? '°F' : '°C';
-  return `${Math.round(converted)}${suffix}`;
+  return `${Math.round(converted)}${state.unit === 'imperial' ? '°F' : '°C'}`;
 }
 
 function formatWindSpeed(metersPerSecond) {
@@ -676,11 +614,9 @@ function formatWindSpeed(metersPerSecond) {
     return '--';
   }
   if (state.unit === 'imperial') {
-    const mph = metersPerSecond * 2.23694;
-    return `${mph.toFixed(1)} mph`;
+    return `${(metersPerSecond * 2.23694).toFixed(1)} mph`;
   }
-  const kmh = metersPerSecond * 3.6;
-  return `${kmh.toFixed(1)} km/h`;
+  return `${(metersPerSecond * 3.6).toFixed(1)} km/h`;
 }
 
 function formatVisibility(meters) {
@@ -688,11 +624,9 @@ function formatVisibility(meters) {
     return '--';
   }
   if (state.unit === 'imperial') {
-    const miles = meters / 1609.344;
-    return `${miles.toFixed(1)} mi`;
+    return `${(meters / 1609.344).toFixed(1)} mi`;
   }
-  const km = meters / 1000;
-  return `${km.toFixed(1)} km`;
+  return `${(meters / 1000).toFixed(1)} km`;
 }
 
 function degreesToCompass(degrees) {
@@ -701,34 +635,7 @@ function degreesToCompass(degrees) {
   return directions[index];
 }
 
-function describeFeelsLikeDelta(actualC, feelsLikeC) {
-  if (typeof actualC !== 'number' || typeof feelsLikeC !== 'number') {
-    return 'Apparent temperature';
-  }
-  const diff = feelsLikeC - actualC;
-  if (Math.abs(diff) < 1.5) {
-    return 'Similar to actual temperature';
-  }
-  return diff > 0 ? 'Feels warmer than actual' : 'Feels cooler due to wind';
-}
-
-function describePressure(pressure) {
-  if (typeof pressure !== 'number') return 'Atmospheric';
-  if (pressure >= 1020) return 'High pressure';
-  if (pressure <= 1005) return 'Low pressure';
-  return 'Normal range';
-}
-
-function describeVisibility(meters) {
-  if (typeof meters !== 'number') return 'Sightline';
-  if (meters >= 10000) return 'Clear sightline';
-  if (meters >= 4000) return 'Moderate visibility';
-  return 'Reduced visibility';
-}
-
-/* ---------- UI Feedback & Loading Helpers ---------- */
-
-function setLoading(isLoading, message = 'Fetching live weather...') {
+function setLoading(isLoading, message = 'Loading weather...') {
   dom.loadingText.textContent = message;
   dom.loadingOverlay.classList.toggle('hidden', !isLoading);
   dom.searchBtn.disabled = isLoading;
