@@ -80,20 +80,6 @@
             <path d="M16 16h5v5"></path>
           </svg>
         </button>
-
-        <button
-          type="button"
-          class="icon-btn"
-          id="apiKeySettingsBtn"
-          aria-label="Configure OpenWeather API key"
-          title="API Key"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"></path>
-            <path d="m21 2-9.6 9.6"></path>
-            <circle cx="7.5" cy="15.5" r="5.5"></circle>
-          </svg>
-        </button>
       </div>
     </header>
 
@@ -108,30 +94,6 @@
       </div>
       <button type="button" class="feedback-dismiss" id="dismissFeedbackBtn" aria-label="Dismiss message">&times;</button>
     </div>
-
-    <section class="glass-card api-setup-card hidden" id="apiSetupCard" aria-labelledby="apiSetupTitle">
-      <div class="api-setup-header">
-        <div>
-          <h2 id="apiSetupTitle">OpenWeather API Key Required</h2>
-          <p class="api-setup-desc">
-            Paste your OpenWeather API key to load live data (saved in <code>localStorage</code>), or set <code>CONFIG.API_KEY</code> in <code>script.js</code>.
-          </p>
-        </div>
-        <button type="button" class="feedback-dismiss" id="closeApiSetupBtn" aria-label="Close API setup">&times;</button>
-      </div>
-      <form class="api-setup-form" id="apiKeyForm">
-        <label for="apiKeyInput" class="sr-only">OpenWeather API Key</label>
-        <input
-          type="password"
-          id="apiKeyInput"
-          placeholder="OpenWeather API key..."
-          autocomplete="off"
-          spellcheck="false"
-        />
-        <button type="submit" class="btn btn-primary">Save Key</button>
-        <button type="button" class="btn btn-ghost" id="clearApiKeyBtn">Clear</button>
-      </form>
-    </section>
 
     <main class="weather-main" id="weatherMain">
       <div class="loading-overlay hidden" id="loadingOverlay" role="status" aria-live="polite">
@@ -236,19 +198,21 @@
           <article class="glass-card metric-card">
             <div class="metric-head">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+                <path d="M16 14v6"></path>
+                <path d="M8 14v6"></path>
+                <path d="M12 16v6"></path>
               </svg>
-              <span>Visibility</span>
+              <span>Precipitation</span>
             </div>
-            <p class="metric-value" id="visibilityValue">--</p>
+            <p class="metric-value" id="precipValue">--</p>
           </article>
         </div>
       </section>
 
       <section class="forecast-section" aria-labelledby="forecastHeading">
         <div class="section-header">
-          <h2 id="forecastHeading">5-Day Forecast</h2>
+          <h2 id="forecastHeading">Recent 5-Day Observations (NASA POWER)</h2>
         </div>
         <div class="forecast-grid" id="forecastGrid"></div>
       </section>
